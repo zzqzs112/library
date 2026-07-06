@@ -1,0 +1,32 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.db
+*.opendb
+*.db-shm
+*.db-wal
+
+# Build outputs
+x64/
+Debug/
+Release/
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.idb
+*.iobj
+*.ipdb
+*.tlog/
+*.log
+*.recipe
+*.lastbuildstate
+*.FileListAbsolute.txt
+*.vsidx
+
+# IntelliSense
+ipch/
+
+# Copilot
+.vs/CopilotSnapshots/

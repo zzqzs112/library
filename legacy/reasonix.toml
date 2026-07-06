@@ -1,0 +1,2 @@
+[permissions]
+allow = ["Bash(cd \"D:\\yy\\C++\\大作业\\大作业\\mylibrary\" && git remote -v)", "Bash(cd \"D:\\yy\\C++\\大作业\\大作业\\mylibrary\"; git remote -v)", "Bash(cd \"D:\\yy\\C++\\大作业\\大作业\\mylibrary\"; Test-Path .git)", "Bash(cd \"D:\\yy\\C++\\大作业\\大作业\\mylibrary\"; git branch)", "Bash(cd \"D:\\yy\\C++\\大作业\\大作业\\mylibrary\"; git add -A)", "Bash(cd \"D:\\yy\\C++\\大作业\\大作业\\mylibrary\"; git status)", "Bash(cd \"D:\\yy\\C++\\大作业\\大作业\\mylibrary\"; git commit -m \"添加图书管理系统完整源码\")", "Bash(cd \"D:\\yy\\C++\\大作业\\大作业\\mylibrary\"; git push -u origin main)", "Bash(git branch:*)"]

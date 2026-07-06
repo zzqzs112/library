@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图书管理系统</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif; background: #f0f2f5; color: #333; }
+
+/* ====== Login ====== */
+.login-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: linear-gradient(135deg, #1a1a3e 0%, #2d2d6e 100%); display:flex; align-items:center; justify-content:center; z-index:1000; }
+.login-box { background: white; border-radius: 16px; padding: 40px; width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+.login-box h1 { color: #1a1a3e; font-size: 24px; text-align: center; margin-bottom: 8px; }
+.login-box .subtitle { color: #888; text-align: center; margin-bottom: 28px; font-size: 14px; }
+.login-box input { width:100%; padding: 12px 16px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; margin-bottom: 14px; transition: border-color 0.2s; }
+.login-box input:focus { border-color: #4a6cf7; outline: none; box-shadow: 0 0 0 3px rgba(74,108,247,0.15); }
+.login-box .btn { width:100%; padding: 12px; background: #4a6cf7; color:white; border:none; border-radius:8px; font-size:16px; cursor:pointer; transition: background 0.2s; }
+.login-box .btn:hover { background: #3b5de7; }
+.login-box .btn-reg { margin-top:10px; background: #6c757d; }
+.login-box .btn-reg:hover { background: #5a6268; }
+.login-box .error { color: #dc3545; font-size: 13px; text-align: center; margin-top: 8px; display: none; }
+
+/* ====== App Layout ====== */
+.app { display:none; height: 100vh; }
+.sidebar { width: 220px; background: #1a1a3e; color: white; display: flex; flex-direction: column; position: fixed; top:0; left:0; bottom:0; z-index:100; }
+.sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.sidebar-header h2 { font-size: 16px; font-weight: 600; }
+.sidebar-header .user-info { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+.sidebar-nav { flex:1; overflow-y: auto; padding: 8px 0; }
+.sidebar-nav a { display: flex; align-items: center; padding: 12px 20px; color: rgba(255,255,255,0.7); text-decoration: none; font-size: 14px; transition: all 0.2s; cursor: pointer; border-left: 3px solid transparent; }
+.sidebar-nav a:hover { background: rgba(255,255,255,0.08); color: white; }
+.sidebar-nav a.active { background: rgba(74,108,247,0.2); color: #7b9aff; border-left-color: #4a6cf7; }
+.sidebar-nav a .icon { width: 20px; margin-right: 10px; text-align: center; }
+.sidebar-nav .nav-section { padding: 8px 20px; font-size: 11px; color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: 1px; margin-top: 8px; }
+.sidebar-footer { padding: 12px 20px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 13px; }
+.sidebar-footer a { color: rgba(255,255,255,0.6); text-decoration: none; cursor: pointer; }
+.sidebar-footer a:hover { color: #ff6b6b; }
+
+.main-content { margin-left: 220px; display: flex; flex-direction: column; min-height: 100vh; }
+.topbar { background: white; padding: 16px 28px; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; }
+.topbar h1 { font-size: 20px; font-weight: 600; color: #1a1a3e; }
+.topbar .breadcrumb { font-size: 13px; color: #888; }
+.content-area { flex:1; padding: 24px 28px; overflow-y: auto; }
+
+/* ====== Cards & Stats ====== */
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.stat-card .label { font-size: 13px; color: #888; }
+.stat-card .value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+.stat-card.blue { border-left: 4px solid #4a6cf7; }
+.stat-card.green { border-left: 4px solid #2ecc71; }
+.stat-card.orange { border-left: 4px solid #f39c12; }
+.stat-card.red { border-left: 4px solid #e74c3c; }
+
+/* ====== Tables ====== */
+.card { background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px; }
+.card-header { padding: 16px 20px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; }
+.card-header h3 { font-size: 16px; font-weight: 600; }
+.card-body { padding: 16px 20px; overflow-x: auto; }
+table { width:100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #f0f0f0; }
+th { background: #f8f9fa; font-weight: 600; color: #555; font-size: 13px; }
+tr:hover { background: #f8f9ff; }
+
+/* ====== Forms ====== */
+.form-row { margin-bottom: 14px; }
+.form-row label { display: block; font-size: 13px; color: #555; margin-bottom: 4px; font-weight: 500; }
+.form-row input, .form-row select, .form-row textarea { width:100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+.form-row input:focus, .form-row select:focus, .form-row textarea:focus { border-color: #4a6cf7; outline: none; }
+.form-row textarea { resize: vertical; min-height: 60px; }
+.form-inline { display: flex; gap: 12px; align-items: flex-end; }
+.form-group { margin-bottom: 20px; }
+
+/* ====== Buttons ====== */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; transition: all 0.2s; }
+.btn-primary { background: #4a6cf7; color: white; }
+.btn-primary:hover { background: #3b5de7; }
+.btn-success { background: #2ecc71; color: white; }
+.btn-success:hover { background: #27ae60; }
+.btn-danger { background: #e74c3c; color: white; }
+.btn-danger:hover { background: #c0392b; }
+.btn-warning { background: #f39c12; color: white; }
+.btn-warning:hover { background: #e67e22; }
+.btn-secondary { background: #6c757d; color: white; }
+.btn-secondary:hover { background: #5a6268; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-link { background: none; color: #4a6cf7; padding: 4px 8px; }
+.btn-link:hover { background: rgba(74,108,247,0.1); }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ====== Status badges ====== */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+.badge-success { background: #d4edda; color: #155724; }
+.badge-warning { background: #fff3cd; color: #856404; }
+.badge-danger { background: #f8d7da; color: #721c24; }
+.badge-info { background: #d1ecf1; color: #0c5460; }
+.badge-secondary { background: #e2e3e5; color: #383d41; }
+
+/* ====== Modal ====== */
+.modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; z-index:500; }
+.modal-backdrop { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); }
+.modal-content { position: relative; background: white; margin: 60px auto; border-radius: 12px; max-width: 560px; width:90%; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+.modal-header { padding: 16px 20px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; }
+.modal-header h3 { font-size: 16px; }
+.modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: #888; }
+.modal-body { padding: 20px; }
+.modal-footer { padding: 12px 20px; border-top: 1px solid #f0f0f0; display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ====== Toast notifications ====== */
+.toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 2000; }
+.toast { background: #333; color: white; padding: 12px 20px; border-radius: 8px; margin-top: 8px; font-size: 14px; animation: slideInRight 0.3s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.toast.success { background: #2ecc71; }
+.toast.error { background: #e74c3c; }
+.toast.warning { background: #f39c12; }
+@keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* ====== Search bar ====== */
+.search-bar { display: flex; gap: 8px; margin-bottom: 16px; }
+.search-bar input { flex:1; padding: 8px 14px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+.search-bar select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+
+/* ====== Tab ====== */
+.tabs { display: flex; gap: 0; border-bottom: 2px solid #eee; margin-bottom: 16px; }
+.tabs .tab { padding: 10px 20px; cursor: pointer; font-size: 14px; color: #888; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+.tabs .tab:hover { color: #4a6cf7; }
+.tabs .tab.active { color: #4a6cf7; border-bottom-color: #4a6cf7; font-weight: 600; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ====== Empty & loading ====== */
+.empty-state { text-align: center; padding: 40px 20px; color: #aaa; }
+.empty-state .big-icon { font-size: 48px; margin-bottom: 12px; }
+.loading { text-align: center; padding: 40px; color: #888; }
+.loading::after { content: '...'; animation: dots 1.5s infinite; }
+@keyframes dots { 0%,20% { content: '.'; } 40% { content: '..'; } 60%,100% { content: '...'; } }
+
+/* ====== Responsive ====== */
+@media (max-width: 768px) {
+    .sidebar { width: 60px; }
+    .sidebar-header h2 { display: none; }
+    .sidebar-nav a span { display: none; }
+    .main-content { margin-left: 60px; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .modal-content { margin: 30px auto; width: 95%; }
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== Login ==================== -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <h1>📚 图书管理系统</h1>
+    <p class="subtitle">Library Management System v2.0</p>
+    <input type="text" id="loginUser" placeholder="用户名" autocomplete="off">
+    <input type="password" id="loginPwd" placeholder="密码">
+    <div class="error" id="loginError"></div>
+    <button class="btn" onclick="doLogin()">登 录</button>
+    <button class="btn btn-reg" onclick="doRegister()">注 册</button>
+    <p style="text-align:center;margin-top:16px;font-size:12px;color:#aaa;">演示: admin / 123</p>
+  </div>
+</div>
+
+<!-- ==================== App ==================== -->
+<div class="app" id="app">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h2>📚 图书管理系统</h2>
+      <div class="user-info" id="sidebarUser">加载中...</div>
+    </div>
+    <div class="sidebar-nav" id="sidebarNav">
+      <a class="active" onclick="showPage('dashboard')"><span class="icon">📊</span><span>控制台</span></a>
+      <div class="nav-section">📖 图书</div>
+      <a onclick="showPage('books')"><span class="icon">📚</span><span>图书管理</span></a>
+      <a onclick="showPage('borrow')"><span class="icon">📤</span><span>借阅 / 归还</span></a>
+      <a onclick="showPage('records')"><span class="icon">📋</span><span>借阅记录</span></a>
+      <a onclick="showPage('fines')"><span class="icon">💰</span><span>罚款管理</span></a>
+      <div class="nav-section">⚙️ 系统</div>
+      <a onclick="showPage('feedback')"><span class="icon">💬</span><span>用户反馈</span></a>
+      <a onclick="showPage('backup')"><span class="icon">💾</span><span>备份与恢复</span></a>
+      <a id="navAdmin" onclick="showPage('users')" style="display:none;"><span class="icon">👥</span><span>用户管理</span></a>
+      <a id="navCharts" onclick="showPage('charts')"><span class="icon">📈</span><span>数据图表</span></a>
+    </div>
+    <div class="sidebar-footer">
+      <a onclick="doLogout()">🚪 退出登录</a>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main-content">
+    <div class="topbar" id="topbar">
+      <div>
+        <h1 id="pageTitle">控制台</h1>
+        <div class="breadcrumb" id="breadcrumb">图书管理系统</div>
+      </div>
+      <div style="font-size:13px;color:#888;">📅 <span id="currentTime"></span></div>
+    </div>
+    <div class="content-area" id="contentArea"></div>
+  </div>
+</div>
+
+<!-- ==================== Toast ==================== -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ==================== Script ==================== -->
+<script>
+// ====== State ======
+const API = '';
+const state = { user: null, role: null, username: null };
+
+// ====== Utility ======
+function $(id) { return document.getElementById(id); }
+function el(tag, props, ...children) {
+  const e = document.createElement(tag);
+  if (props) Object.assign(e, props);
+  children.forEach(c => { if (typeof c === 'string') e.appendChild(document.createTextNode(c)); else if (c) e.appendChild(c); });
+  return e;
+}
+
+function toast(msg, type = 'success') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  $('toastContainer').appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+function api(path, method = 'GET', body = null) {
+  const opts = { method };
+  if (body) opts.body = typeof body === 'string' ? body : JSON.stringify(body);
+  return fetch(API + path, opts).then(r => r.json());
+}
+
+function now() { return new Date().toLocaleString('zh-CN'); }
+
+// ====== Login ======
+function doLogin() {
+  const user = $('loginUser').value.trim();
+  const pwd = $('loginPwd').value.trim();
+  if (!user || !pwd) { showLoginError('请输入用户名和密码'); return; }
+
+  api('/api/login?u=' + encodeURIComponent(user) + '&p=' + encodeURIComponent(pwd)).then(r => {
+    if (!r.success) { showLoginError(r.message || '登录失败'); return; }
+    state.user = r.user; state.role = r.role; state.username = user;
+    $('loginOverlay').style.display = 'none';
+    $('app').style.display = 'flex';
+    $('sidebarUser').textContent = '👤 ' + user + ' (' + (state.role === '管理员' ? '管理员' : '用户') + ')';
+    if (state.role === '管理员') $('navAdmin').style.display = 'flex';
+    loadDashboard();
+    setInterval(updateTime, 1000); updateTime();
+  }).catch(e => showLoginError('连接服务器失败: ' + e.message));
+}
+
+function doRegister() {
+  const user = $('loginUser').value.trim();
+  const pwd = $('loginPwd').value.trim();
+  if (!user || !pwd) { showLoginError('请输入用户名和密码'); return; }
+
+  api('/api/register?u=' + encodeURIComponent(user) + '&p=' + encodeURIComponent(pwd)).then(r => {
+    if (!r.success) { showLoginError(r.message || '注册失败'); return; }
+    toast('注册成功！请登录', 'success');
+  }).catch(e => showLoginError('网络错误: ' + e.message));
+}
+
+function showLoginError(msg) {
+  const el = $('loginError'); el.style.display = 'block'; el.textContent = msg;
+}
+
+function doLogout() {
+  state.user = null; state.role = null; state.username = null;
+  $('app').style.display = 'none';
+  $('loginOverlay').style.display = 'flex';
+  $('loginUser').value = ''; $('loginPwd').value = ''; $('loginError').style.display = 'none';
+}
+
+function updateTime() { $('currentTime').textContent = now(); }
+
+// ====== Navigation ======
+const PAGE_TITLES = {
+  dashboard: '控制台', books: '图书管理', borrow: '借阅 / 归还', records: '借阅记录',
+  fines: '罚款管理', users: '用户管理', feedback: '用户反馈', backup: '备份与恢复',
+  charts: '数据图表'
+};
+
+function showPage(page) {
+  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+  const links = document.querySelectorAll('.sidebar-nav a');
+  for (const a of links) {
+    const onclick = a.getAttribute('onclick') || '';
+    if (onclick.includes("'" + page + "'") || onclick.includes('"' + page + '"')) {
+      a.classList.add('active'); break;
+    }
+  }
+  $('pageTitle').textContent = PAGE_TITLES[page] || page;
+  $('breadcrumb').textContent = '图书管理系统 / ' + (PAGE_TITLES[page] || page);
+  const fns = { dashboard: loadDashboard, books: loadBooks, borrow: loadBorrow, records: loadRecords, fines: loadFines, users: loadUsers, feedback: loadFeedback, backup: loadBackup, charts: loadCharts };
+  if (fns[page]) fns[page]();
+}
+
+// ====== API Wrappers ======
+function buildQ(obj) { return Object.entries(obj).filter(([_,v]) => v).map(([k,v]) => k+'='+encodeURIComponent(v)).join('&'); }
+
+// ====== DASHBOARD ======
+function loadDashboard() {
+  const ca = $('contentArea');
+  ca.innerHTML = '<div class="loading">加载中</div>';
+  Promise.all([api('/api/stats'), api('/api/books'), state.role === '管理员' ? api('/api/users') : Promise.resolve({success:true,count:0})]).then(([stats, books, users]) => {
+    if (!stats.success) { ca.innerHTML = '<div class="empty-state"><p>❌ 加载失败</p></div>'; return; }
+    const s = stats.data;
+    ca.innerHTML = `
+      <div class="stats-row">
+        <div class="stat-card blue"><div class="label">📚 图书总数</div><div class="value">${s.totalBooks||0}</div></div>
+        <div class="stat-card green"><div class="label">📖 纸质书</div><div class="value">${s.paperBooks||0}</div></div>
+        <div class="stat-card orange"><div class="label">📱 电子书</div><div class="value">${s.eBooks||0}</div></div>
+        <div class="stat-card ${(s.overdue||0)>0?'red':'green'}"><div class="label">⚠️ 逾期未还</div><div class="value">${s.overdue||0}</div></div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card orange"><div class="label">👥 用户总数</div><div class="value">${users.success?users.count:'-'}</div></div>
+        <div class="stat-card red"><div class="label">💰 未付罚款</div><div class="value">¥${(s.unpaidFines||0).toFixed(2)}</div></div>
+        <div class="stat-card green"><div class="label">✅ 已借出</div><div class="value">${(s.activeBorrows||0)}</div></div>
+        <div class="stat-card blue"><div class="label">💬 用户反馈</div><div class="value">${(s.feedback||0)}</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>📋 最近动态</h3></div>
+        <div class="card-body">
+          <p>欢迎回来，${state.username}！系统运行正常。</p>
+          <p>逾期扫描周期：每60秒自动执行</p>
+        </div>
+      </div>`;
+  }).catch(e => ca.innerHTML = '<div class="empty-state"><p>❌ 加载失败: '+e.message+'</p></div>');
+}
+
+// ====== BOOKS ======
+function loadBooks() {
+  const ca = $('contentArea');
+  const isAdmin = state.role === '管理员';
+  const searchHTML = `
+    <div class="search-bar">
+      <input id="bookSearchInput" placeholder="搜索书名/作者/ISBN..." onkeyup="if(event.key==='Enter') searchBooks()">
+      <select id="bookSearchType"><option value="all">全部</option><option value="纸质书">纸质书</option><option value="电子书">电子书</option></select>
+      <button class="btn btn-primary" onclick="searchBooks()">🔍 搜索</button>
+      ${isAdmin ? '<button class="btn btn-success" onclick="showAddBook()">＋ 添加</button>' : ''}
+    </div>
+    <div id="bookList"><div class="loading">加载图书数据</div></div>`;
+  ca.innerHTML = searchHTML;
+  searchBooks();
+}
+
+function searchBooks() {
+  const kw = $('bookSearchInput').value.trim();
+  const type = $('bookSearchType').value;
+  let url = '/api/books?q=' + encodeURIComponent(kw) + '&type=' + type;
+
+  api(url).then(r => {
+    if (!r.success) { $('bookList').innerHTML = '<div class="empty-state"><p>❌ '+r.message+'</p></div>'; return; }
+    const books = r.data;
+    const isAdmin = state.role === '管理员';
+    if (!books || books.length === 0) {
+      $('bookList').innerHTML = '<div class="empty-state"><p>📚 暂无图书数据</p></div>'; return;
+    }
+    let html = `<div class="card"><div class="card-body"><table><thead><tr>
+      <th>书名</th><th>作者</th><th>ISBN</th><th>类型</th><th>库存</th><th>评分</th>${isAdmin?'<th>操作</th>':''}</tr></thead><tbody>`;
+    books.forEach(b => {
+      html += `<tr>
+        <td><strong>${esc(b.title)}</strong></td>
+        <td>${esc(b.author)}</td>
+        <td style="font-family:monospace;font-size:12px;">${esc(b.isbn)}</td>
+        <td>${b.type==='纸质书'?'<span class="badge badge-info">纸质</span>':'<span class="badge badge-secondary">电子</span>'}</td>
+        <td>${b.type==='纸质书'?b.stock:'∞'}</td>
+        <td>${b.avgScore.toFixed(1)} ⭐</td>${isAdmin ? `<td><button class="btn btn-sm btn-link" onclick="showEditBook('${b.isbn}')">编辑</button><button class="btn btn-sm btn-link" style="color:#e74c3c" onclick="doDeleteBook('${b.isbn}')">删除</button></td>` : ''}</tr>`;
+    });
+    html += '</tbody></table></div></div>';
+    // 分类统计
+    const pCnt = books.filter(b=>b.type==='纸质书').length;
+    const eCnt = books.filter(b=>b.type!=='纸质书').length;
+    html += `<div style="font-size:13px;color:#888;text-align:right;">共 ${books.length} 本 · 纸质 ${pCnt} · 电子 ${eCnt}</div>`;
+    $('bookList').innerHTML = html;
+  }).catch(e => $('bookList').innerHTML = '<div class="empty-state"><p>❌ 请求失败: '+e.message+'</p></div>');
+}
+
+function showAddBook() { showBookModal(null); }
+function showEditBook(isbn) { showBookModal(isbn); }
+
+function showBookModal(isbn) {
+  const isEdit = isbn !== null;
+  const title = isEdit ? '编辑图书' : '添加图书';
+  let html = `
+    <div class="form-row"><label>书名</label><input id="f_title" placeholder="请输入书名"></div>
+    <div class="form-row"><label>作者</label><input id="f_author" placeholder="请输入作者"></div>
+    <div class="form-row"><label>ISBN</label><input id="f_isbn" placeholder="请输入ISBN"></div>
+    <div class="form-row"><label>类型</label><select id="f_type" onchange="toggleBookType()">
+      <option value="纸质书">纸质书</option><option value="电子书">电子书</option></select></div>
+    <div id="paperFields">
+      <div class="form-row"><label>出版社</label><input id="f_publisher" placeholder="出版社"></div>
+      <div class="form-row"><label>位置</label><input id="f_location" placeholder="藏书位置"></div>
+      <div class="form-row"><label>库存</label><input id="f_stock" type="number" value="1"></div>
+    </div>
+    <div id="ebookFields" style="display:none">
+      <div class="form-row"><label>发布平台</label><input id="f_platform" placeholder="平台"></div>
+      <div class="form-row"><label>文件格式</label><input id="f_format" placeholder="格式"></div>
+    </div>
+    <div class="form-row"><label>出版年份</label><input id="f_year" type="number" placeholder="YYYY"></div>
+    <div class="form-row"><label>出版月份</label><input id="f_month" type="number" placeholder="M"></div>
+    <div class="form-row"><label>出版日期</label><input id="f_day" type="number" placeholder="D"></div>`;
+
+  showModal(title, html, [
+    { text: '取消', cls: 'btn-secondary', fn: closeModal },
+    { text: isEdit ? '保存' : '添加', cls: 'btn-primary', fn: () => saveBook(isbn) }
+  ]);
+
+  if (isEdit) {
+    // Load existing data
+    api('/api/books?q=' + encodeURIComponent(isbn)).then(r => {
+      if (!r.success || !r.data || r.data.length === 0) return;
+      const b = r.data[0];
+      $('f_title').value = b.title;
+      $('f_author').value = b.author;
+      $('f_isbn').value = b.isbn;
+      $('f_isbn').disabled = true;
+      $('f_type').value = b.type;
+      toggleBookType();
+      if (b.type === '纸质书') {
+        $('f_publisher').value = b.publisher;
+        $('f_location').value = b.extra;
+        $('f_stock').value = b.stock;
+      } else {
+        $('f_platform').value = b.publisher;
+        $('f_format').value = b.extra;
+      }
+      // Parse date
+      if (b.pubDate) {
+        const parts = b.pubDate.split('-');
+        if (parts.length >= 3) { $('f_year').value = parts[0]; $('f_month').value = parts[1]; $('f_day').value = parts[2]; }
+      }
+    });
+  }
+}
+
+function toggleBookType() {
+  const t = $('f_type').value;
+  $('paperFields').style.display = t === '纸质书' ? 'block' : 'none';
+  $('ebookFields').style.display = t === '电子书' ? 'block' : 'none';
+}
+
+function saveBook(isbn) {
+  const data = { title: $('f_title').value.trim(), author: $('f_author').value.trim(), isbn: $('f_isbn').value.trim(), type: $('f_type').value };
+  if (!data.title || !data.author || !data.isbn) { toast('请填写必填字段', 'error'); return; }
+
+  if (data.type === '纸质书') {
+    data.publisher = $('f_publisher').value.trim();
+    data.extra = $('f_location').value.trim();
+    data.stock = parseInt($('f_stock').value) || 1;
+  } else {
+    data.publisher = $('f_platform').value.trim();
+    data.extra = $('f_format').value.trim();
+    data.stock = 0;
+  }
+
+  const y = parseInt($('f_year').value) || 2000, m = parseInt($('f_month').value) || 1, d = parseInt($('f_day').value) || 1;
+  data.pubDate = y + '-' + m + '-' + d;
+
+  const endpoint = isbn ? '/api/books/edit' : '/api/books/add';
+  api(endpoint + '?' + buildQ(data)).then(r => {
+    if (!r.success) { toast(r.message || '操作失败', 'error'); return; }
+    toast(isbn ? '图书修改成功' : '图书添加成功', 'success');
+    closeModal();
+    searchBooks();
+  }).catch(e => toast('请求失败', 'error'));
+}
+
+function doDeleteBook(isbn) {
+  if (!confirm('确认删除 ISBN: ' + isbn + ' 的图书？')) return;
+  api('/api/books/delete?isbn=' + encodeURIComponent(isbn)).then(r => {
+    if (!r.success) { toast(r.message || '删除失败', 'error'); return; }
+    toast('删除成功', 'success');
+    searchBooks();
+  });
+}
+
+// ====== BORROW ======
+function loadBorrow() {
+  const ca = $('contentArea');
+  ca.innerHTML = `
+    <div class="card"><div class="card-header"><h3>📤 借阅图书</h3></div>
+      <div class="card-body">
+        <div class="form-inline" style="margin-bottom:12px;">
+          <input id="borrowBookName" placeholder="输入书名搜索" style="padding:8px 12px;border:1px solid #ddd;border-radius:6px;flex:1;">
+          <button class="btn btn-primary" onclick="searchBorrowBooks()">🔍 搜索</button>
+        </div>
+        <div id="borrowSearchResults"></div>
+        <div class="form-row" style="margin-top:16px;">
+          <label>或直接输入 ISBN 借阅</label>
+          <div class="form-inline">
+            <input id="borrowIsbn" placeholder="ISBN" style="padding:8px 12px;border:1px solid #ddd;border-radius:6px;flex:1;">
+            <button class="btn btn-success" onclick="doBorrowByIsbn()">📤 借阅</button>
+          </div>
+        </div>
+      </div></div>
+    <div class="card"><div class="card-header"><h3>↩️ 归还图书</h3></div>
+      <div class="card-body">
+        <p style="font-size:13px;color:#888;margin-bottom:8px;">当前借阅中（未归还）的图书：</p>
+        <div id="activeBorrows"></div>
+        <div class="form-row" style="margin-top:16px;">
+          <label>输入 ISBN 归还</label>
+          <div class="form-inline">
+            <input id="returnIsbn" placeholder="ISBN" style="padding:8px 12px;border:1px solid #ddd;border-radius:6px;flex:1;">
+            <button class="btn btn-warning" onclick="doReturn()">↩️ 归还</button>
+          </div>
+        </div>
+      </div></div>`;
+  loadActiveBorrows();
+}
+
+function searchBorrowBooks() {
+  const kw = $('borrowBookName').value.trim();
+  if (!kw) { $('borrowSearchResults').innerHTML = ''; return; }
+  api('/api/books?q=' + encodeURIComponent(kw)).then(r => {
+    if (!r.success || !r.data || !r.data.length) { $('borrowSearchResults').innerHTML = '<div class="empty-state" style="padding:10px;"><p>未找到书籍</p></div>'; return; }
+    let html = '<table><thead><tr><th>书名</th><th>作者</th><th>ISBN</th><th>库存</th><th>操作</th></tr></thead><tbody>';
+    r.data.forEach(b => {
+      html += `<tr><td>${esc(b.title)}</td><td>${esc(b.author)}</td><td style="font-size:12px;">${b.isbn}</td><td>${b.type==='纸质书'?b.stock:'∞'}</td>
+        <td><button class="btn btn-sm btn-success" onclick="doBorrow('${b.isbn}')">借阅</button></td></tr>`;
+    });
+    html += '</tbody></table>';
+    $('borrowSearchResults').innerHTML = html;
+  });
+}
+
+function doBorrow(isbn) {
+  api('/api/borrow?' + buildQ({user: state.username, isbn})).then(r => {
+    if (!r.success) { toast(r.message || '借阅失败', 'error'); return; }
+    toast('借阅成功！请在30天内归还', 'success');
+    loadActiveBorrows();
+    $('borrowSearchResults').innerHTML = '';
+    $('borrowBookName').value = '';
+  });
+}
+
+function doBorrowByIsbn() {
+  const isbn = $('borrowIsbn').value.trim();
+  if (!isbn) { toast('请输入ISBN', 'error'); return; }
+  doBorrow(isbn); $('borrowIsbn').value = '';
+}
+
+function loadActiveBorrows() {
+  const el = $('activeBorrows'); if (!el) return;
+  api('/api/borrow?user=' + encodeURIComponent(state.username)).then(r => {
+    if (!r.success) { el.innerHTML = '<p style="color:#888;">加载失败</p>'; return; }
+    const records = r.data || [];
+    const active = records.filter(r => r.isReturned === '否');
+    if (!active.length) { el.innerHTML = '<p style="color:#aaa;">您没有未归还的图书 📚</p>'; return; }
+    let html = '<table><thead><tr><th>书名</th><th>ISBN</th><th>借阅日期</th><th>已借天数</th><th>状态</th></tr></thead><tbody>';
+    const now = new Date();
+    active.forEach(r => {
+      const borrowed = new Date(r.borrowTime);
+      const days = Math.floor((now - borrowed) / (86400000));
+      const isOverdue = days > 30;
+      html += `<tr><td>${esc(r.bookName)}</td><td style="font-size:12px;">${r.isbn}</td>
+        <td>${r.borrowTime}</td><td>${days}天</td>
+        <td>${isOverdue ? '<span class="badge badge-danger">逾期</span>' : '<span class="badge badge-success">正常</span>'}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    el.innerHTML = html;
+  });
+}
+
+function doReturn() {
+  const isbn = $('returnIsbn').value.trim();
+  if (!isbn) { toast('请输入ISBN', 'error'); return; }
+  api('/api/return?' + buildQ({user: state.username, isbn})).then(r => {
+    if (!r.success) { toast(r.message || '归还失败', 'error'); return; }
+    toast('归还成功！', 'success');
+    $('returnIsbn').value = '';
+    loadActiveBorrows();
+  });
+}
+
+// ====== RECORDS ======
+function loadRecords() {
+  const ca = $('contentArea');
+  ca.innerHTML = '<div class="loading">加载借阅记录</div>';
+  api('/api/borrow?user=' + encodeURIComponent(state.username)).then(r => {
+    if (!r.success) { ca.innerHTML = '<div class="empty-state"><p>❌ '+r.message+'</p></div>'; return; }
+    const records = r.data || [];
+    if (!records.length) { ca.innerHTML = '<div class="empty-state"><div class="big-icon">📋</div><p>暂无借阅记录</p></div>'; return; }
+    let html = `<div class="card"><div class="card-header"><h3>借阅历史 (${records.length})</h3></div><div class="card-body"><table><thead><tr>
+      <th>书名</th><th>ISBN</th><th>借阅日期</th><th>状态</th><th>归还日期</th></tr></thead><tbody>`;
+    records.forEach(r => {
+      html += `<tr><td>${esc(r.bookName)}</td><td style="font-size:12px;">${r.isbn}</td>
+        <td>${r.borrowTime}</td>
+        <td>${r.isReturned==='是'?'<span class="badge badge-success">已归还</span>':'<span class="badge badge-warning">借阅中</span>'}</td>
+        <td>${r.isReturned==='是'?r.returnTime:'—'}</td></tr>`;
+    });
+    html += '</tbody></table></div></div>';
+    ca.innerHTML = html;
+  }).catch(e => ca.innerHTML = '<div class="empty-state"><p>❌ '+e.message+'</p></div>');
+}
+
+// ====== FINES ======
+function loadFines() {
+  const ca = $('contentArea');
+  ca.innerHTML = '<div class="loading">加载罚款数据</div>';
+  api('/api/fines?user=' + encodeURIComponent(state.username)).then(r => {
+    if (!r.success) { ca.innerHTML = '<div class="empty-state"><p>❌ '+r.message+'</p></div>'; return; }
+    const fines = r.data || [];
+    const unpaid = fines.filter(f => !f.paid);
+    const totalUnpaid = unpaid.reduce((s,f) => s + f.amount, 0);
+    const totalAll = fines.reduce((s,f) => s + f.amount, 0);
+
+    let html = `<div class="stats-row">
+      <div class="stat-card red"><div class="label">未支付罚款</div><div class="value">¥${totalUnpaid.toFixed(2)}</div></div>
+      <div class="stat-card green"><div class="label">已支付</div><div class="value">¥${(totalAll - totalUnpaid).toFixed(2)}</div></div>
+      <div class="stat-card blue"><div class="label">总记录</div><div class="value">${fines.length}</div></div>
+    </div>`;
+
+    if (!fines.length) {
+      html += '<div class="empty-state"><div class="big-icon">💰</div><p>暂无罚款记录 ✅</p></div>';
+      ca.innerHTML = html; return;
+    }
+
+    html += `<div class="card"><div class="card-header"><h3>罚款明细</h3></div><div class="card-body"><table><thead><tr>
+      <th>书名</th><th>逾期天数</th><th>金额</th><th>状态</th><th>操作</th></tr></thead><tbody>`;
+    fines.forEach(f => {
+      html += `<tr><td>${esc(f.bookName)}</td><td>${f.overdueDays}天</td>
+        <td><strong>¥${f.amount.toFixed(2)}</strong></td>
+        <td>${f.paid?'<span class="badge badge-success">已支付</span>':'<span class="badge badge-danger">未支付</span>'}</td>
+        <td>${f.paid?'':`<button class="btn btn-sm btn-success" onclick="doPayFine('${f.isbn}','${f.borrowTime}')">支付</button>`}</td></tr>`;
+    });
+    html += '</tbody></table></div></div>';
+    ca.innerHTML = html;
+  }).catch(e => ca.innerHTML = '<div class="empty-state"><p>❌ '+e.message+'</p></div>');
+}
+
+function doPayFine(isbn, borrowTime) {
+  api('/api/fines/pay?' + buildQ({user: state.username, isbn, borrowTime})).then(r => {
+    if (!r.success) { toast(r.message || '支付失败', 'error'); return; }
+    toast('支付成功！', 'success');
+    loadFines();
+  });
+}
+
+// ====== USERS (Admin only) ======
+function loadUsers() {
+  if (state.role !== '管理员') { $('contentArea').innerHTML = '<div class="empty-state"><p>⛔ 无权限</p></div>'; return; }
+  const ca = $('contentArea');
+  ca.innerHTML = '<div class="loading">加载用户数据</div>';
+  api('/api/users').then(r => {
+    if (!r.success || !r.data) { ca.innerHTML = '<div class="empty-state"><p>❌ 加载失败</p></div>'; return; }
+    const users = r.data;
+    let html = `<div class="card"><div class="card-header"><h3>👥 用户管理 (${users.length})</h3></div>
+      <div class="card-body"><table><thead><tr><th>用户名</th><th>角色</th><th>密码</th><th>操作</th></tr></thead><tbody>`;
+    users.forEach(u => {
+      html += `<tr><td>${esc(u.username)}</td>
+        <td>${u.role==='管理员'?'<span class="badge badge-primary" style="background:#4a6cf7;color:white;">管理员</span>':'<span class="badge badge-info">用户</span>'}</td>
+        <td style="font-family:monospace;">${esc(u.password)}</td>
+        <td>${u.username!==state.username?`<button class="btn btn-sm btn-warning" onclick="changeRole('${u.username}','${u.role}')">切换权限</button>`:'<span style="color:#888;">当前用户</span>'}</td>
+      </tr>`;
+    });
+    html += '</tbody></table></div></div>';
+    ca.innerHTML = html;
+  });
+}
+
+function changeRole(username, currentRole) {
+  if (!confirm('确认切换用户 [' + username + '] 的权限？密码将重置为 12345678')) return;
+  const newRole = currentRole === '管理员' ? '普通用户' : '管理员';
+  api('/api/users/perm?' + buildQ({username, role: newRole})).then(r => {
+    if (!r.success) { toast(r.message || '操作失败', 'error'); return; }
+    toast('权限已更新，密码已重置', 'success');
+    loadUsers();
+  });
+}
+
+// ====== FEEDBACK ======
+function loadFeedback() {
+  const ca = $('contentArea');
+  const isAdmin = state.role === '管理员';
+  const url = isAdmin ? '/api/feedback' : '/api/feedback?user=' + encodeURIComponent(state.username);
+  ca.innerHTML = '<div class="loading">加载反馈</div>';
+  api(url).then(r => {
+    if (!r.success) { ca.innerHTML = '<div class="empty-state"><p>❌ '+r.message+'</p></div>'; return; }
+    const list = r.data || [];
+
+    let html = `<div class="card"><div class="card-header"><h3>💬 ${isAdmin?'所有用户反馈':'我的反馈'}</h3>
+      ${!isAdmin ? '<button class="btn btn-primary btn-sm" onclick="showFeedbackModal()">＋ 提交反馈</button>' : ''}</div>`;
+    if (!list.length) {
+      html += '<div class="card-body"><div class="empty-state"><p>暂无反馈</p></div></div></div>';
+      ca.innerHTML = html; return;
+    }
+    html += '<div class="card-body"><table><thead><tr>' + (isAdmin?'<th>用户</th>':'') + '<th>内容</th><th>时间</th><th>回复</th>' + (isAdmin?'<th>操作</th>':'') + '</tr></thead><tbody>';
+    list.forEach(fb => {
+      html += `<tr>${isAdmin?'<td>'+esc(fb.username)+'</td>':''}
+        <td>${esc(fb.content)}</td><td style="font-size:12px;">${fb.time}</td>
+        <td>${fb.reply!=='NULL'?esc(fb.reply):'<span style="color:#aaa;">未回复</span>'}</td>
+        ${isAdmin?`<td>${fb.reply==='NULL'?`<button class="btn btn-sm btn-primary" onclick="showReply(${fb.id})">回复</button>`:''}</td>`:''}</tr>`;
+    });
+    html += '</tbody></table></div></div>';
+    if (!isAdmin) {
+      html += `<div style="text-align:center;margin-top:16px;"><button class="btn btn-primary" onclick="showFeedbackModal()">＋ 提交新反馈</button></div>`;
+    }
+    ca.innerHTML = html;
+  });
+}
+
+function showFeedbackModal() {
+  showModal('提交反馈', `<div class="form-row"><label>反馈内容</label><textarea id="feedbackContent" placeholder="请输入您的建议或问题..." style="min-height:120px;"></textarea></div>`,
+    [{text:'取消',cls:'btn-secondary',fn:closeModal},{text:'提交',cls:'btn-primary',fn:()=>{
+      const content = $('feedbackContent').value.trim();
+      if (!content) { toast('请输入内容', 'error'); return; }
+      api('/api/feedback?' + buildQ({user: state.username, content})).then(r => {
+        if (!r.success) { toast(r.message || '提交失败', 'error'); return; }
+        toast('反馈提交成功！', 'success');
+        closeModal();
+        loadFeedback();
+      });
+    }}]);
+}
+
+function showReply(id) {
+  showModal('回复反馈', `<div class="form-row"><label>回复内容</label><textarea id="replyContent" placeholder="请输入回复..." style="min-height:80px;"></textarea></div>`,
+    [{text:'取消',cls:'btn-secondary',fn:closeModal},{text:'回复',cls:'btn-primary',fn:()=>{
+      const content = $('replyContent').value.trim();
+      if (!content) { toast('请输入内容', 'error'); return; }
+      api('/api/feedback/reply?id='+id+'&content='+encodeURIComponent(content)).then(r => {
+        if (!r.success) { toast(r.message || '回复失败', 'error'); return; }
+        toast('回复成功！', 'success');
+        closeModal();
+        loadFeedback();
+      });
+    }}]);
+}
+
+// ====== BACKUP ======
+function loadBackup() {
+  const ca = $('contentArea');
+  ca.innerHTML = `
+    <div class="stats-row">
+      <div class="stat-card green"><button class="btn btn-success" onclick="doBackup()" style="width:100%;padding:12px;">💾 创建备份</button></div>
+      <div class="stat-card orange"><button class="btn btn-warning" onclick="listBackups()" style="width:100%;padding:12px;">📂 查看备份列表</button></div>
+    </div>
+    <div id="backupList"><div class="empty-state"><p>点击"查看备份列表"查看已有备份</p></div></div>`;
+}
+
+function doBackup() {
+  api('/api/backup').then(r => {
+    if (!r.success) { toast(r.message || '备份失败', 'error'); return; }
+    toast('备份创建成功：' + r.path, 'success');
+    listBackups();
+  });
+}
+
+function listBackups() {
+  const el = $('backupList');
+  el.innerHTML = '<div class="loading">加载中</div>';
+  api('/api/backup/list').then(r => {
+    if (!r.success || !r.data) { el.innerHTML = '<div class="empty-state"><p>暂无备份</p></div>'; return; }
+    const list = r.data;
+    if (!list.length) { el.innerHTML = '<div class="empty-state"><p>暂无备份</p></div>'; return; }
+    let html = `<div class="card"><div class="card-header"><h3>备份列表 (${list.length})</h3></div><div class="card-body"><table><thead><tr><th>备份目录</th><th>操作</th></tr></thead><tbody>`;
+    list.forEach(b => {
+      const name = b.replace(/\\/g, '/');
+      html += `<tr><td>${esc(name)}</td>
+        <td><button class="btn btn-sm btn-warning" onclick="doRestore('${b}')">恢复</button>
+        <button class="btn btn-sm btn-danger" onclick="doDelBackup('${b}')">删除</button></td></tr>`;
+    });
+    html += '</tbody></table></div></div>';
+    el.innerHTML = html;
+  });
+}
+
+function doRestore(path) {
+  if (!confirm('确认从 ' + path + ' 恢复？这将覆盖当前所有数据！')) return;
+  api('/api/backup/restore?path=' + encodeURIComponent(path)).then(r => {
+    if (!r.success) { toast(r.message || '恢复失败', 'error'); return; }
+    toast('数据已恢复！', 'success');
+  });
+}
+
+function doDelBackup(path) {
+  if (!confirm('确认删除备份 ' + path + '？')) return;
+  api('/api/backup/delete?path=' + encodeURIComponent(path)).then(r => {
+    if (!r.success) { toast(r.message || '删除失败', 'error'); return; }
+    toast('备份已删除', 'success');
+    listBackups();
+  });
+}
+
+// ====== CHARTS ======
+function loadCharts() {
+  const ca = $('contentArea');
+  ca.innerHTML = '<div class="loading">加载图表数据</div>';
+  api('/api/stats/chart').then(r => {
+    if (!r.success) { ca.innerHTML = '<div class="empty-state"><p>❌ 加载失败</p></div>'; return; }
+    const d = r.data;
+    ca.innerHTML = `
+      <div class="stats-row">
+        <div class="stat-card blue"><div class="label">纸质书</div><div class="value">${d.paperBooks||0}</div></div>
+        <div class="stat-card green"><div class="label">电子书</div><div class="value">${d.eBooks||0}</div></div>
+        <div class="stat-card orange"><div class="label">统计周期</div><div class="value">${(d.monthlyBorrow||[]).length}月</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="card"><div class="card-header"><h3>📊 借阅趋势</h3></div><div class="card-body"><canvas id="lineChart" height="250"></canvas></div></div>
+        <div class="card"><div class="card-header"><h3>📊 图书分类</h3></div><div class="card-body"><canvas id="pieChart" height="250"></canvas></div></div>
+      </div>`;
+    drawLineChart(d.monthlyBorrow || []);
+    drawPieChart(d);
+  }).catch(e => ca.innerHTML = '<div class="empty-state"><p>❌ '+e.message+'</p></div>');
+}
+
+function drawLineChart(data) {
+  const canvas = $('lineChart'); if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.parentElement.clientWidth - 40;
+  const H = canvas.height = 250;
+  ctx.clearRect(0,0,W,H);
+
+  if (!data || data.length < 2) {
+    ctx.fillStyle = '#aaa'; ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center'; ctx.fillText('暂无足够的月度数据', W/2, H/2);
+    return;
+  }
+
+  const pad = {top:20,bottom:40,left:50,right:20};
+  const plotW = W - pad.left - pad.right, plotH = H - pad.top - pad.bottom;
+  const maxVal = Math.max(...data.map(d=>d[1])) || 10;
+
+  // Grid
+  ctx.strokeStyle = '#eee'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + plotH * i / 4;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+    ctx.fillStyle = '#999'; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(Math.round(maxVal - maxVal * i / 4), pad.left - 8, y + 4);
+  }
+
+  // Data
+  const stepX = plotW / (data.length - 1);
+  const points = data.map((d,i) => ({x: pad.left + i * stepX, y: pad.top + plotH - d[1] / maxVal * plotH}));
+
+  ctx.strokeStyle = '#4a6cf7'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+  ctx.stroke();
+
+  points.forEach((p,i) => {
+    ctx.fillStyle = '#4a6cf7'; ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#555'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(data[i][1], p.x, p.y - 12);
+    ctx.fillStyle = '#999'; ctx.fillText(data[i][0], p.x, H - 8);
+  });
+}
+
+function drawPieChart(data) {
+  const canvas = $('pieChart'); if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.parentElement.clientWidth - 40;
+  const H = canvas.height = 250;
+  ctx.clearRect(0,0,W,H);
+
+  const colors = ['#4a6cf7','#f39c12','#2ecc71','#e74c3c','#9b59b6'];
+  const items = [
+    {label:'纸质书',value:data.paperBooks||0},
+    {label:'电子书',value:data.eBooks||0}
+  ];
+  const total = items.reduce((s,i) => s + i.value, 0);
+  if (total === 0) {
+    ctx.fillStyle = '#aaa'; ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center'; ctx.fillText('暂无数据', W/2, H/2);
+    return;
+  }
+
+  const cx = W * 0.35, cy = H/2, r = Math.min(W*0.3, H*0.4);
+  let start = -Math.PI/2;
+  items.forEach((item, i) => {
+    const sweep = item.value / total * Math.PI * 2;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, start, start + sweep);
+    ctx.closePath();
+    ctx.fillStyle = colors[i % colors.length]; ctx.fill();
+    ctx.strokeStyle = 'white'; ctx.lineWidth = 2; ctx.stroke();
+    start += sweep;
+  });
+
+  // Legend
+  const lx = W * 0.65, ly = cy - 30;
+  items.forEach((item, i) => {
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fillRect(lx, ly + i*28, 14, 14);
+    ctx.fillStyle = '#555'; ctx.font = '13px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(item.label + ' (' + item.value + '本)', lx + 22, ly + i*28 + 12);
+  });
+}
+
+// ====== Modal Helpers ======
+let modalDiv = null;
+
+function showModal(title, bodyHTML, buttons) {
+  closeModal();
+  modalDiv = document.createElement('div'); modalDiv.className = 'modal'; modalDiv.style.display = 'block';
+  modalDiv.innerHTML = `<div class="modal-backdrop" onclick="closeModal()"></div>
+    <div class="modal-content"><div class="modal-header"><h3>${esc(title)}</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <div class="modal-body">${bodyHTML}</div><div class="modal-footer" id="modalFooter"></div></div>`;
+  document.body.appendChild(modalDiv);
+  const footer = $('modalFooter');
+  buttons.forEach(b => {
+    const btn = document.createElement('button');
+    btn.className = 'btn ' + b.cls;
+    btn.textContent = b.text;
+    btn.onclick = b.fn;
+    footer.appendChild(btn);
+  });
+}
+
+function closeModal() { if (modalDiv) { modalDiv.remove(); modalDiv = null; } }
+
+function esc(s) { if (!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+</script>
+</body>
+</html>
